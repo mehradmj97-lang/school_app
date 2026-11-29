@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 env:
-  APP_DIR: ${{ runner.temp }}/build_app
+  APP_DIR: build_app
 
 jobs:
   build:
