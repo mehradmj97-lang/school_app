@@ -8,14 +8,14 @@ on:
 permissions:
   contents: write
 
-env:
-  APP_DIR: build_app
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Set app dir
+        run: echo "APP_DIR=$RUNNER_TEMP/build_app" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
         with:
