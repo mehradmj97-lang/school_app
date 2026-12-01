@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'widgets.dart';
+import 'offline_admin_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -148,6 +149,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OfflineAdminScreen())),
+                    icon: const Icon(Icons.offline_bolt_outlined),
+                    label: const Text('مدیریت آفلاین (بدون اینترنت)'),
+                  ),
+                  const SizedBox(height: 4),
                   TextButton.icon(
                     onPressed: _editServer,
                     icon: const Icon(Icons.dns_outlined),
