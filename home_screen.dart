@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import 'announcements_screen.dart';
@@ -6,6 +7,7 @@ import 'children_screen.dart';
 import 'format.dart';
 import 'messages_screen.dart';
 import 'settings_screen.dart';
+import 'offline_admin_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -35,22 +37,38 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _openOfflineAdmin() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const OfflineAdminScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final family = Api.instance.isFamily;
     final isStudent = Api.instance.role == 'student';
+
+    final userRole = Api.instance.role.trim().toLowerCase();
+    final isManager =
+        userRole == 'admin' || userRole == 'manager';
+
     final titles = <String>[
       if (family) (isStudent ? 'کارنامه' : 'فرزندان'),
       'اطلاعیه‌ها',
       'پیام‌ها',
       'تنظیمات',
     ];
+
     final pages = <Widget>[
       if (family) const ChildrenScreen(),
       const AnnouncementsScreen(),
       MessagesScreen(onChanged: _loadUnread),
       const SettingsScreen(),
     ];
+
     final destinations = <NavigationDestination>[
       if (family)
         NavigationDestination(
@@ -80,8 +98,23 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: Text(titles[_index])),
-      body: IndexedStack(index: _index, children: pages),
+      appBar: AppBar(
+        title: Text(titles[_index]),
+        actions: [
+          if (isManager)
+            IconButton(
+              tooltip: 'مدیریت آفلاین',
+              onPressed: _openOfflineAdmin,
+              icon: const Icon(
+                Icons.admin_panel_settings_outlined,
+              ),
+            ),
+        ],
+      ),
+      body: IndexedStack(
+        index: _index,
+        children: pages,
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) {
