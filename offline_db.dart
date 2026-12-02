@@ -24,6 +24,22 @@ class OfflineDb {
   Future<List<Map<String,Object?>>> attendance() async => (await db).rawQuery('SELECT attendance.*, students.name AS student_name FROM attendance JOIN students ON students.id=attendance.student_id ORDER BY attendance.id DESC');
   Future<int> addClass(String name) async => (await db).insert('classes', {'name':name}, conflictAlgorithm: ConflictAlgorithm.abort);
   Future<int> addStudent(String name, String code, int? classId) async => (await db).insert('students', {'name':name,'code':code,'class_id':classId});
+  Future<int> updateStudent(
+  int id,
+  String name,
+  String code,
+  int? classId,
+) async =>
+    (await db).update(
+      'students',
+      {
+        'name': name,
+        'code': code,
+        'class_id': classId,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   Future<int> addGrade(int studentId, String subject, double score, String term) async => (await db).insert('grades', {'student_id':studentId,'subject':subject,'score':score,'term':term,'date':DateTime.now().toIso8601String().substring(0,10)});
   Future<int> addAttendance(int studentId, String status, String note) async => (await db).insert('attendance', {'student_id':studentId,'date':DateTime.now().toIso8601String().substring(0,10),'status':status,'note':note});
   Future<int> delete(String table, int id) async => (await db).delete(table, where:'id=?', whereArgs:[id]);
