@@ -1,8 +1,10 @@
+
 import 'package:flutter/material.dart';
 import 'offline_db.dart';
 
 class OfflineAdminScreen extends StatefulWidget {
   const OfflineAdminScreen({super.key});
+
   @override
   State<OfflineAdminScreen> createState() => _OfflineAdminScreenState();
 }
@@ -16,13 +18,16 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
 
   void _msg(String message) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
     }
   }
 
   Future<void> _addClass() async {
     final controller = TextEditingController();
     final ok = await _textDialog('نام کلاس', controller);
+
     if (ok && controller.text.trim().isNotEmpty) {
       try {
         await OfflineDb.instance.addClass(controller.text.trim());
@@ -31,6 +36,7 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
         _msg('این کلاس قبلاً ثبت شده است');
       }
     }
+
     controller.dispose();
   }
 
@@ -38,6 +44,7 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
     final name = TextEditingController();
     final code = TextEditingController();
     int? classId;
+
     final classes = await OfflineDb.instance.classes();
     if (!mounted) return;
 
@@ -50,47 +57,182 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(controller: name, decoration: const InputDecoration(labelText: 'نام و نام خانوادگی')),
-                TextField(controller: code, decoration: const InputDecoration(labelText: 'کد دانش‌آموز (اختیاری)')),
+                TextField(
+                  controller: name,
+                  decoration: const InputDecoration(
+                    labelText: 'نام و نام خانوادگی',
+                  ),
+                ),
+                TextField(
+                  controller: code,
+                  decoration: const InputDecoration(
+                    labelText: 'کد دانش‌آموز (اختیاری)',
+                  ),
+                ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<int?>(
                   value: classId,
                   decoration: const InputDecoration(labelText: 'کلاس'),
                   items: [
-                    const DropdownMenuItem<int?>(value: null, child: Text('بدون کلاس')),
-                    ...classes.map((item) => DropdownMenuItem<int?>(value: item['id'] as int, child: Text(item['name'] as String))),
+                    const DropdownMenuItem<int?>(
+                      value: null,
+                      child: Text('بدون کلاس'),
+                    ),
+                    ...classes.map(
+                      (item) => DropdownMenuItem<int?>(
+                        value: item['id'] as int,
+                        child: Text(item['name'] as String),
+                      ),
+                    ),
                   ],
-                  onChanged: (value) => setDialog(() => classId = value),
+                  onChanged: (value) {
+                    setDialog(() => classId = value);
+                  },
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('لغو')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ثبت')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('لغو'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('ثبت'),
+            ),
           ],
         ),
       ),
     );
 
     if (ok == true && name.text.trim().isNotEmpty) {
-      await OfflineDb.instance.addStudent(name.text.trim(), code.text.trim(), classId);
+      await OfflineDb.instance.addStudent(
+        name.text.trim(),
+        code.text.trim(),
+        classId,
+      );
       await _refresh();
+    } else if (ok == true) {
+      _msg('نام دانش‌آموز را وارد کنید');
     }
+
+    name.dispose();
+    code.dispose();
+  }
+
+  // ویرایش اطلاعات دانش‌آموز
+  Future<void> _editStudent(Map<String, Object?> student) async {
+    final id = student['id'] as int;
+    final name = TextEditingController(
+      text: '${student['name'] ?? ''}',
+    );
+    final code = TextEditingController(
+      text: '${student['code'] ?? ''}',
+    );
+
+    int? classId = student['class_id'] as int?;
+    final classes = await OfflineDb.instance.classes();
+
+    if (!mounted) {
+      name.dispose();
+      code.dispose();
+      return;
+    }
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          title: const Text('ویرایش دانش‌آموز'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: name,
+                  decoration: const InputDecoration(
+                    labelText: 'نام و نام خانوادگی',
+                  ),
+                ),
+                TextField(
+                  controller: code,
+                  decoration: const InputDecoration(
+                    labelText: 'کد دانش‌آموز',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<int?>(
+                  value: classId,
+                  decoration: const InputDecoration(
+                    labelText: 'کلاس',
+                  ),
+                  items: [
+                    const DropdownMenuItem<int?>(
+                      value: null,
+                      child: Text('بدون کلاس'),
+                    ),
+                    ...classes.map(
+                      (item) => DropdownMenuItem<int?>(
+                        value: item['id'] as int,
+                        child: Text(item['name'] as String),
+                      ),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    setDialog(() => classId = value);
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('لغو'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('ذخیره تغییرات'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (ok == true) {
+      if (name.text.trim().isEmpty) {
+        _msg('نام دانش‌آموز نمی‌تواند خالی باشد');
+      } else {
+        await OfflineDb.instance.updateStudent(
+          id,
+          name.text.trim(),
+          code.text.trim(),
+          classId,
+        );
+
+        await _refresh();
+        _msg('اطلاعات دانش‌آموز ویرایش شد');
+      }
+    }
+
     name.dispose();
     code.dispose();
   }
 
   Future<void> _addGrade() async {
     final students = await OfflineDb.instance.students();
+
     if (students.isEmpty) {
       _msg('ابتدا دانش‌آموز ثبت کنید');
       return;
     }
+
     int? studentId = students.first['id'] as int;
     final subject = TextEditingController();
     final score = TextEditingController();
     final term = TextEditingController(text: 'نوبت اول');
+
     if (!mounted) return;
 
     final ok = await showDialog<bool>(
@@ -104,30 +246,69 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
               children: [
                 DropdownButtonFormField<int>(
                   value: studentId,
-                  items: students.map((s) => DropdownMenuItem<int>(value: s['id'] as int, child: Text(s['name'] as String))).toList(),
-                  onChanged: (v) => setDialog(() => studentId = v),
+                  items: students.map((s) {
+                    return DropdownMenuItem<int>(
+                      value: s['id'] as int,
+                      child: Text(s['name'] as String),
+                    );
+                  }).toList(),
+                  onChanged: (v) {
+                    setDialog(() => studentId = v);
+                  },
                 ),
-                TextField(controller: subject, decoration: const InputDecoration(labelText: 'درس')),
-                TextField(controller: score, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'نمره (۰ تا ۲۰)')),
-                TextField(controller: term, decoration: const InputDecoration(labelText: 'نوبت')),
+                TextField(
+                  controller: subject,
+                  decoration: const InputDecoration(labelText: 'درس'),
+                ),
+                TextField(
+                  controller: score,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'نمره (۰ تا ۲۰)',
+                  ),
+                ),
+                TextField(
+                  controller: term,
+                  decoration: const InputDecoration(labelText: 'نوبت'),
+                ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('لغو')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ثبت')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('لغو'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('ثبت'),
+            ),
           ],
         ),
       ),
     );
 
     final value = double.tryParse(score.text);
-    if (ok == true && studentId != null && subject.text.trim().isNotEmpty && value != null && value >= 0 && value <= 20) {
-      await OfflineDb.instance.addGrade(studentId!, subject.text.trim(), value, term.text.trim());
+
+    if (ok == true &&
+        studentId != null &&
+        subject.text.trim().isNotEmpty &&
+        value != null &&
+        value >= 0 &&
+        value <= 20) {
+      await OfflineDb.instance.addGrade(
+        studentId!,
+        subject.text.trim(),
+        value,
+        term.text.trim(),
+      );
       await _refresh();
     } else if (ok == true) {
       _msg('اطلاعات نمره معتبر نیست');
     }
+
     subject.dispose();
     score.dispose();
     term.dispose();
@@ -135,13 +316,16 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
 
   Future<void> _addAttendance() async {
     final students = await OfflineDb.instance.students();
+
     if (students.isEmpty) {
       _msg('ابتدا دانش‌آموز ثبت کنید');
       return;
     }
+
     int? studentId = students.first['id'] as int;
     String status = 'حاضر';
     final note = TextEditingController();
+
     if (!mounted) return;
 
     final ok = await showDialog<bool>(
@@ -154,50 +338,97 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
             children: [
               DropdownButtonFormField<int>(
                 value: studentId,
-                items: students.map((s) => DropdownMenuItem<int>(value: s['id'] as int, child: Text(s['name'] as String))).toList(),
-                onChanged: (v) => setDialog(() => studentId = v),
+                items: students.map((s) {
+                  return DropdownMenuItem<int>(
+                    value: s['id'] as int,
+                    child: Text(s['name'] as String),
+                  );
+                }).toList(),
+                onChanged: (v) {
+                  setDialog(() => studentId = v);
+                },
               ),
               DropdownButtonFormField<String>(
                 value: status,
-                items: ['حاضر', 'غایب', 'تأخیر', 'موجه'].map((s) => DropdownMenuItem<String>(value: s, child: Text(s))).toList(),
-                onChanged: (v) => setDialog(() => status = v ?? status),
+                items: ['حاضر', 'غایب', 'تأخیر', 'موجه'].map((s) {
+                  return DropdownMenuItem<String>(
+                    value: s,
+                    child: Text(s),
+                  );
+                }).toList(),
+                onChanged: (v) {
+                  setDialog(() => status = v ?? status);
+                },
               ),
-              TextField(controller: note, decoration: const InputDecoration(labelText: 'توضیحات')),
+              TextField(
+                controller: note,
+                decoration: const InputDecoration(labelText: 'توضیحات'),
+              ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('لغو')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ثبت')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('لغو'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('ثبت'),
+            ),
           ],
         ),
       ),
     );
 
     if (ok == true && studentId != null) {
-      await OfflineDb.instance.addAttendance(studentId!, status, note.text.trim());
+      await OfflineDb.instance.addAttendance(
+        studentId!,
+        status,
+        note.text.trim(),
+      );
       await _refresh();
     }
+
     note.dispose();
   }
 
-  Future<bool> _textDialog(String title, TextEditingController controller) async {
+  Future<bool> _textDialog(
+    String title,
+    TextEditingController controller,
+  ) async {
     return await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
             title: Text(title),
             content: TextField(controller: controller),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('لغو')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ثبت')),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('لغو'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('ثبت'),
+              ),
             ],
           ),
         ) ==
         true;
   }
 
-  Widget _list(List<Map<String, Object?>> rows, String empty, Widget Function(Map<String, Object?>) itemBuilder) {
+  Widget _list(
+    List<Map<String, Object?>> rows,
+    String empty,
+    Widget Function(Map<String, Object?>) itemBuilder,
+  ) {
     if (rows.isEmpty) return Center(child: Text(empty));
-    return ListView.builder(itemCount: rows.length, itemBuilder: (context, index) => Card(child: itemBuilder(rows[index])));
+
+    return ListView.builder(
+      itemCount: rows.length,
+      itemBuilder: (context, index) {
+        return Card(child: itemBuilder(rows[index]));
+      },
+    );
   }
 
   @override
@@ -205,12 +436,16 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('مدیریت آفلاین مدرسه'),
-        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.pop(context)),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
       body: FutureBuilder<Map<String, int>>(
         future: OfflineDb.instance.counts(),
         builder: (context, snapshot) {
           final counts = snapshot.data ?? <String, int>{};
+
           return Column(
             children: [
               Padding(
@@ -230,32 +465,108 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
                 child: FutureBuilder<List<Map<String, Object?>>>(
                   future: _data(),
                   builder: (context, dataSnapshot) {
-                    if (!dataSnapshot.hasData) return const Center(child: CircularProgressIndicator());
+                    if (!dataSnapshot.hasData) {
+                      return const Center(
+                        child: CircularProgressIndicator(),
+                      );
+                    }
+
                     final rows = dataSnapshot.data!;
+
                     switch (_tab) {
                       case 0:
-                        return _list(rows, 'هنوز دانش‌آموزی ثبت نشده', (r) => ListTile(
-                              title: Text('${r['name']}'),
-                              subtitle: Text('کد: ${r['code'] ?? '—'}  |  کلاس: ${r['class_name'] ?? '—'}'),
-                              trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _confirmDelete('students', r['id'] as int)),
-                            ));
+                        return _list(
+                          rows,
+                          'هنوز دانش‌آموزی ثبت نشده',
+                          (r) => ListTile(
+                            title: Text('${r['name']}'),
+                            subtitle: Text(
+                              'کد: ${r['code'] ?? '—'}  |  کلاس: ${r['class_name'] ?? '—'}',
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.edit,
+                                    color: Colors.blue,
+                                  ),
+                                  tooltip: 'ویرایش',
+                                  onPressed: () => _editStudent(r),
+                                ),
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.delete_outline,
+                                    color: Colors.red,
+                                  ),
+                                  tooltip: 'حذف',
+                                  onPressed: () => _confirmDelete(
+                                    'students',
+                                    r['id'] as int,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+
                       case 1:
-                        return _list(rows, 'هنوز کلاسی ثبت نشده', (r) => ListTile(
-                              title: Text('${r['name']}'),
-                              trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _confirmDelete('classes', r['id'] as int)),
-                            ));
+                        return _list(
+                          rows,
+                          'هنوز کلاسی ثبت نشده',
+                          (r) => ListTile(
+                            title: Text('${r['name']}'),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => _confirmDelete(
+                                'classes',
+                                r['id'] as int,
+                              ),
+                            ),
+                          ),
+                        );
+
                       case 2:
-                        return _list(rows, 'هنوز نمره‌ای ثبت نشده', (r) => ListTile(
-                              title: Text('${r['student_name']} — ${r['subject']}'),
-                              subtitle: Text('نمره: ${r['score']} | ${r['term'] ?? ''}'),
-                              trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _confirmDelete('grades', r['id'] as int)),
-                            ));
+                        return _list(
+                          rows,
+                          'هنوز نمره‌ای ثبت نشده',
+                          (r) => ListTile(
+                            title: Text(
+                              '${r['student_name']} — ${r['subject']}',
+                            ),
+                            subtitle: Text(
+                              'نمره: ${r['score']} | ${r['term'] ?? ''}',
+                            ),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => _confirmDelete(
+                                'grades',
+                                r['id'] as int,
+                              ),
+                            ),
+                          ),
+                        );
+
                       default:
-                        return _list(rows, 'هنوز حضور و غیابی ثبت نشده', (r) => ListTile(
-                              title: Text('${r['student_name']} — ${r['status']}'),
-                              subtitle: Text('${r['date']} ${r['note'] ?? ''}'),
-                              trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _confirmDelete('attendance', r['id'] as int)),
-                            ));
+                        return _list(
+                          rows,
+                          'هنوز حضور و غیابی ثبت نشده',
+                          (r) => ListTile(
+                            title: Text(
+                              '${r['student_name']} — ${r['status']}',
+                            ),
+                            subtitle: Text(
+                              '${r['date']} ${r['note'] ?? ''}',
+                            ),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => _confirmDelete(
+                                'attendance',
+                                r['id'] as int,
+                              ),
+                            ),
+                          ),
+                        );
                     }
                   },
                 ),
@@ -266,36 +577,83 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (index) => setState(() => _tab = index),
+        onDestinationSelected: (index) {
+          setState(() => _tab = index);
+        },
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.people_outline), label: 'دانش‌آموز'),
-          NavigationDestination(icon: Icon(Icons.class_outlined), label: 'کلاس'),
-          NavigationDestination(icon: Icon(Icons.grade_outlined), label: 'نمرات'),
-          NavigationDestination(icon: Icon(Icons.fact_check_outlined), label: 'حضور'),
+          NavigationDestination(
+            icon: Icon(Icons.people_outline),
+            label: 'دانش‌آموز',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.class_outlined),
+            label: 'کلاس',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.grade_outlined),
+            label: 'نمرات',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.fact_check_outlined),
+            label: 'حضور',
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _tab == 0 ? _addStudent() : _tab == 1 ? _addClass() : _tab == 2 ? _addGrade() : _addAttendance(),
+        onPressed: () {
+          if (_tab == 0) {
+            _addStudent();
+          } else if (_tab == 1) {
+            _addClass();
+          } else if (_tab == 2) {
+            _addGrade();
+          } else {
+            _addAttendance();
+          }
+        },
         icon: const Icon(Icons.add),
-        label: Text(_tab == 0 ? 'دانش‌آموز جدید' : _tab == 1 ? 'کلاس جدید' : _tab == 2 ? 'ثبت نمره' : 'ثبت حضور'),
+        label: Text(
+          _tab == 0
+              ? 'دانش‌آموز جدید'
+              : _tab == 1
+                  ? 'کلاس جدید'
+                  : _tab == 2
+                      ? 'ثبت نمره'
+                      : 'ثبت حضور',
+        ),
       ),
     );
   }
 
-  Future<List<Map<String, Object?>>> _data() => _tab == 0
-      ? OfflineDb.instance.students()
-      : _tab == 1
-          ? OfflineDb.instance.classes()
-          : _tab == 2
-              ? OfflineDb.instance.grades()
-              : OfflineDb.instance.attendance();
+  Future<List<Map<String, Object?>>> _data() {
+    if (_tab == 0) return OfflineDb.instance.students();
+    if (_tab == 1) return OfflineDb.instance.classes();
+    if (_tab == 2) return OfflineDb.instance.grades();
+    return OfflineDb.instance.attendance();
+  }
 
-  Widget _stat(String label, int number) => Container(
-        width: MediaQuery.of(context).size.width / 2 - 20,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondaryContainer, borderRadius: BorderRadius.circular(14)),
-        child: Column(children: [Text('$number', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)), Text(label)]),
-      );
+  Widget _stat(String label, int number) {
+    return Container(
+      width: MediaQuery.of(context).size.width / 2 - 20,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          Text(
+            '$number',
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(label),
+        ],
+      ),
+    );
+  }
 
   Future<void> _confirmDelete(String table, int id) async {
     final confirmed = await showDialog<bool>(
@@ -304,11 +662,18 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
         title: const Text('حذف مورد'),
         content: const Text('از حذف مطمئن هستید؟'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('نه')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('نه'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('حذف'),
+          ),
         ],
       ),
     );
+
     if (confirmed == true) {
       await OfflineDb.instance.delete(table, id);
       await _refresh();
