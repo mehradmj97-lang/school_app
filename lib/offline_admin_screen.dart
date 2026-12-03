@@ -265,7 +265,7 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
 
     if (!mounted) return;
 
-    final ok = await _gradeDialog(
+    final result = await _gradeDialog(
       students,
       studentId,
       subject,
@@ -273,6 +273,8 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
       term,
       'ثبت نمره',
     );
+    final ok = result != null;
+    studentId = result;
 
     final value = double.tryParse(score.text);
 
@@ -326,7 +328,7 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
       return;
     }
 
-    final ok = await _gradeDialog(
+    final result = await _gradeDialog(
       students,
       studentId,
       subject,
@@ -334,6 +336,8 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
       term,
       'ویرایش نمره',
     );
+    final ok = result != null;
+    studentId = result;
 
     final value = double.tryParse(score.text);
 
@@ -361,7 +365,7 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
     term.dispose();
   }
 
-  Future<bool> _gradeDialog(
+  Future<int?> _gradeDialog(
     List<Map<String, Object?>> students,
     int? initialStudentId,
     TextEditingController subject,
@@ -371,7 +375,7 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
   ) async {
     int? studentId = initialStudentId;
 
-    return await showDialog<bool>(
+    return await showDialog<int?>(
           context: context,
           builder: (ctx) => StatefulBuilder(
             builder: (ctx, setDialog) => AlertDialog(
@@ -416,18 +420,17 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
+                  onPressed: () => Navigator.pop(ctx, null),
                   child: const Text('لغو'),
                 ),
                 FilledButton(
-                  onPressed: () => Navigator.pop(ctx, true),
+                  onPressed: () => Navigator.pop(ctx, studentId),
                   child: const Text('ذخیره'),
                 ),
               ],
             ),
           ),
-        ) ??
-        false;
+        );
   }
 
   // ثبت حضور و غیاب
@@ -448,7 +451,7 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
       return;
     }
 
-    final ok = await _attendanceDialog(
+    final result = await _attendanceDialog(
       students,
       studentId,
       status,
@@ -456,10 +459,10 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
       'ثبت حضور و غیاب',
     );
 
-    if (ok == true) {
+    if (result != null) {
       await OfflineDb.instance.addAttendance(
-        studentId!,
-        status,
+        result['studentId'] as int,
+        result['status'] as String,
         note.text.trim(),
       );
       await _refresh();
@@ -489,7 +492,7 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
       return;
     }
 
-    final ok = await _attendanceDialog(
+    final result = await _attendanceDialog(
       students,
       studentId,
       status,
@@ -497,11 +500,11 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
       'ویرایش حضور و غیاب',
     );
 
-    if (ok == true && studentId != null) {
+    if (result != null) {
       await OfflineDb.instance.updateAttendance(
         item['id'] as int,
-        studentId,
-        status,
+        result['studentId'] as int,
+        result['status'] as String,
         note.text.trim(),
       );
       await _refresh();
@@ -511,7 +514,7 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
     note.dispose();
   }
 
-  Future<bool> _attendanceDialog(
+  Future<Map<String, Object?>?> _attendanceDialog(
     List<Map<String, Object?>> students,
     int? initialStudentId,
     String initialStatus,
@@ -521,7 +524,7 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
     int? studentId = initialStudentId;
     String status = initialStatus;
 
-    return await showDialog<bool>(
+    return await showDialog<Map<String, Object?>?>(
           context: context,
           builder: (ctx) => StatefulBuilder(
             builder: (ctx, setDialog) => AlertDialog(
@@ -571,18 +574,17 @@ class _OfflineAdminScreenState extends State<OfflineAdminScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
+                  onPressed: () => Navigator.pop(ctx, null),
                   child: const Text('لغو'),
                 ),
                 FilledButton(
-                  onPressed: () => Navigator.pop(ctx, true),
+                  onPressed: () => Navigator.pop(ctx, {'studentId': studentId, 'status': status}),
                   child: const Text('ذخیره'),
                 ),
               ],
             ),
           ),
-        ) ??
-        false;
+        );
   }
 
   // پنجره ورود متن
