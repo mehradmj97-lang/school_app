@@ -1,75 +1,47 @@
-name: Build APK
+
+name: Build School App APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches:
+      - main
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
 
-      - name: Set app dir
-        run: echo "APP_DIR=$RUNNER_TEMP/build_app" >> "$GITHUB_ENV"
-
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: subosito/flutter-action@v2
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
-          cache: true
 
-      - name: Flutter version
-        run: flutter --version
+      - name: Install dependencies
+        run: flutter pub get
 
-      - name: Create Android project
-        run: |
-          flutter create --org ir.school --project-name school_app --platforms=android "$APP_DIR"
-          rm -rf "$APP_DIR/lib" "$APP_DIR/test"
-          mkdir "$APP_DIR/lib"
-          if [ -d lib ]; then cp -r lib/. "$APP_DIR/lib/"; else cp ./*.dart "$APP_DIR/lib/"; fi
-          cp pubspec.yaml "$APP_DIR/pubspec.yaml"
-
-      - name: Patch Android manifest (internet + label)
-        run: |
-          python3 - <<'PY'
-          import os, re
-          p = os.path.join(os.environ['APP_DIR'], 'android/app/src/main/AndroidManifest.xml')
-          s = open(p, encoding='utf-8').read()
-          if 'android.permission.INTERNET' not in s:
-              s = s.replace('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
-          if 'usesCleartextTraffic' not in s:
-              s = s.replace('<application', '<application android:usesCleartextTraffic="true"', 1)
-          s = re.sub(r'android:label="[^"]*"', 'android:label="مدرسه هوشمند"', s, count=1)
-          open(p, 'w', encoding='utf-8').write(s)
-          print(s)
-          PY
+      - name: Check Flutter
+        run: flutter doctor
 
       - name: Build release APK
-        working-directory: ${{ runner.temp }}/build_app
-        run: |
-          flutter pub get
-          flutter build apk --release --dart-define=SERVER_URL=${{ vars.SERVER_URL }}
+        run: flutter build apk --release
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: school-apk
-          path: ${{ runner.temp }}/build_app/build/app/outputs/flutter-apk/app-release.apk
-
-      - name: Publish release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cp "$APP_DIR/build/app/outputs/flutter-apk/app-release.apk" school-app.apk
-          gh release create "build-${{ github.run_number }}" school-app.apk \
-            --title "Build ${{ github.run_number }}" \
-            --notes "APK ساخته‌شده خودکار" \
-            --repo "${{ github.repository }}"
+          name: school-app-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
